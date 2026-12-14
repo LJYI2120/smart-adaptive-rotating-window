@@ -44,7 +44,9 @@ def main() -> int:
         window._handle_telemetry_frame(telemetry)
         app.processEvents()
 
-    window.connection_badge.setText("界面预览")
+    window._set_connection_status("已连接", True)
+    window.connection_label.setText("COM7 · 115200 8N1")
+    window.connect_button.setText("断开")
     window.target_card.set_value("32.0 °")
     window.solar_card.set_value("214.8° / 51.2°")
     window._log("演示数据：四路光强与追光状态实时刷新。")

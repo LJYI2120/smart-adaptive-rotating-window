@@ -17,6 +17,10 @@ def test_main_window_constructs_offscreen() -> None:
     if application is None:
         application = QtWidgets.QApplication([])
     window = MainWindow(AppConfig())
-    assert window.windowTitle() == "智能环境自适应旋转窗控制系统"
+    assert window.windowTitle() == "智能旋转窗控制台"
     assert not window.running
+    assert window.about_button.text() == "关于"
+    assert window.clear_log_button.text() == "清空日志"
+    assert window.export_log_button.text() == "导出日志"
+    assert window.control_tabs.count() == 3
     window.close()
