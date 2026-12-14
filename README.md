@@ -207,8 +207,9 @@ pio test -d firmware/esp32 -e native_protocol
 pio run -d firmware/esp32 -e esp32dev_monitor -t upload --upload-port COM3
 ```
 
-随后打开 Arduino IDE 串口监视器并设置 `115200 8N1`。该模式每秒输出四路
-TSL2561 估算照度、有效位和 AS5600 角度，不响应 PC 命令，也不会驱动电机。
+随后打开 Arduino IDE 串口监视器并设置 `115200 8N1`。该模式每秒输出
+BME280 温湿度/气压、四路 TSL2561 估算照度、有效位和 AS5600 角度，
+不响应 PC 命令，也不会驱动电机。
 查看完毕后关闭串口监视器并恢复正式控制固件：
 
 ```powershell

@@ -5,6 +5,9 @@
 #include "motion_controller.h"
 #include "sensor_hub.h"
 #include "sw_protocol.h"
+#if defined(SMART_WINDOW_SERIAL_MONITOR) && SMART_WINDOW_SERIAL_MONITOR
+#include "bme280_monitor.h"
+#endif
 
 using smart_window::CommandResult;
 using smart_window::FaultCode;
@@ -19,6 +22,9 @@ SensorHub sensors;
 AngleFeedback angle_feedback;
 FrameParser parser;
 LightReading light_reading;
+#if defined(SMART_WINDOW_SERIAL_MONITOR) && SMART_WINDOW_SERIAL_MONITOR
+Bme280Monitor bme280;
+#endif
 
 uint8_t transmit_sequence = 0u;
 uint8_t operating_mode = 4u;
@@ -214,6 +220,18 @@ void serviceAngleFeedback(uint32_t now_ms) {
 
 #if defined(SMART_WINDOW_SERIAL_MONITOR) && SMART_WINDOW_SERIAL_MONITOR
 void printHumanTelemetry(uint32_t now_ms) {
+  float temperature_c = 0.0f;
+  float humidity_percent = 0.0f;
+  float pressure_hpa = 0.0f;
+  if (bme280.read(temperature_c, humidity_percent, pressure_hpa)) {
+    Serial.printf(
+        "BME280: 温度=%.1f°C 湿度=%.1f%% 气压=%.2fhPa\n",
+        temperature_c,
+        humidity_percent,
+        pressure_hpa);
+  } else {
+    Serial.println("BME280=未连接");
+  }
   Serial.printf(
       "[%lu ms] 固件=%u.%u.%u | TSL2561估算照度(lux): "
       "左=%u 右=%u 上=%u 下=%u | mask=0x%02X | ",
@@ -245,6 +263,9 @@ void setup() {
   motion.begin(now_ms);
   sensors.begin();
   angle_feedback.begin();
+#if defined(SMART_WINDOW_SERIAL_MONITOR) && SMART_WINDOW_SERIAL_MONITOR
+  bme280.begin();
+#endif
   last_sensor_start_ms = now_ms;
   last_telemetry_ms = now_ms;
   last_angle_feedback_ms = now_ms;
