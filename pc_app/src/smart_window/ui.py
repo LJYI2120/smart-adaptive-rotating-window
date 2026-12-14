@@ -444,6 +444,7 @@ class MainWindow(QMainWindow):
         self._plot_targets: dict[str, list[float]] = {}
         self._plot_render: dict[str, list[float]] = {}
         self._plot_x = [index / 50.0 for index in range(51)]
+        self._plot_y_max = 100.0
 
         self.setWindowTitle("智能旋转窗控制台")
         self.setMinimumSize(1220, 820)
@@ -793,16 +794,17 @@ class MainWindow(QMainWindow):
         title_row.addWidget(chart_icon)
         title_stack = QVBoxLayout()
         title_stack.setSpacing(0)
-        kicker = QLabel("REAL-TIME LIGHT MONITORING")
+        kicker = QLabel("REAL-TIME ESTIMATED ILLUMINANCE")
         kicker.setObjectName("chartKicker")
-        title = QLabel("四向相对光强")
+        title = QLabel("四向照度（估算 lux）")
         title.setObjectName("sectionTitle")
+        self.plot_title = title
         title_stack.addWidget(kicker)
         title_stack.addWidget(title)
         title_row.addLayout(title_stack)
         title_row.addSpacing(22)
         title_row.addWidget(SeriesLegend(), 0, Qt.AlignmentFlag.AlignVCenter)
-        self.average_label = QLabel("平均光强 --")
+        self.average_label = QLabel("平均照度 -- lux")
         self.average_label.setObjectName("averageValue")
         title_row.addStretch(1)
         title_row.addWidget(self.average_label)
@@ -816,12 +818,12 @@ class MainWindow(QMainWindow):
         self.plot_widget.hideButtons()
         self.plot_widget.setMenuEnabled(False)
         self.plot_widget.showGrid(x=True, y=True, alpha=0.11)
-        self.plot_widget.setLabel("left", "相对光强", color="#6B7785")
+        self.plot_widget.setLabel("left", "估算照度（lux）", color="#6B7785")
         self.plot_widget.setLabel("bottom", "时间（s）", color="#6B7785")
         self.plot_widget.setXRange(0.0, 1.0, padding=0.0)
-        self.plot_widget.setYRange(0.1, 1.0, padding=0.0)
+        self.plot_widget.setYRange(0.0, self._plot_y_max, padding=0.0)
         view_box = self.plot_widget.getViewBox()
-        view_box.setLimits(xMin=0.0, xMax=1.0, yMin=0.1, yMax=1.0)
+        view_box.setLimits(xMin=0.0, xMax=1.0, yMin=0.0)
         view_box.setMouseEnabled(x=False, y=False)
         for axis_name in ("left", "bottom"):
             axis = self.plot_widget.getAxis(axis_name)
@@ -1289,7 +1291,7 @@ class MainWindow(QMainWindow):
     def _handle_telemetry_frame(self, telemetry) -> None:
         self.last_telemetry = telemetry
         self.angle_card.set_value(f"{telemetry.angle_deg:.1f} °")
-        self.average_label.setText(f"平均光强 {telemetry.average_light:.0f}")
+        self.average_label.setText(f"平均照度 {telemetry.average_light:.0f} lux")
 
         status_labels = {
             StatusFlag.ENABLED: "已使能",
@@ -1348,17 +1350,12 @@ class MainWindow(QMainWindow):
             return
 
         sample_times = [max(0.0, min(1.0, sample[0] - window_start)) for sample in recent]
-        raw_maximum = max(
-            max(sample[1:5])
-            for sample in recent
-        )
-        scale = max(1024.0, float(raw_maximum))
 
         for value_index, key in enumerate(("左", "右", "上", "下"), start=1):
             values = [float(sample[value_index]) for sample in recent]
             anchor_times = [0.0, *sample_times, 1.0]
             anchor_values = [values[0], *values, values[-1]]
-            normalized: list[float] = []
+            estimated_lux: list[float] = []
             segment = 0
             for x_value in self._plot_x:
                 while (
@@ -1374,12 +1371,13 @@ class MainWindow(QMainWindow):
                 raw_value = anchor_values[segment] + (
                     anchor_values[segment + 1] - anchor_values[segment]
                 ) * max(0.0, min(1.0, fraction))
-                normalized.append(max(0.1, min(1.0, raw_value / scale)))
-            self._plot_targets[key] = normalized
+                estimated_lux.append(max(0.0, raw_value))
+            self._plot_targets[key] = estimated_lux
 
     def _advance_plot_animation(self) -> None:
         if not self._plot_targets:
             return
+        first_frame = not self._plot_render
         for key, target in self._plot_targets.items():
             current = self._plot_render.get(key)
             if current is None:
@@ -1391,6 +1389,16 @@ class MainWindow(QMainWindow):
                 ]
             self._plot_render[key] = current
             self.curves[key].setData(self._plot_x, current)
+        maximum_target = max(
+            max(values)
+            for values in self._plot_targets.values()
+        )
+        desired_y_max = max(1.0, maximum_target * 1.15)
+        if first_frame:
+            self._plot_y_max = desired_y_max
+        else:
+            self._plot_y_max += (desired_y_max - self._plot_y_max) * 0.12
+        self.plot_widget.setYRange(0.0, self._plot_y_max, padding=0.0)
 
     def _log(self, message: str) -> None:
         stamp = datetime.now().strftime("%H:%M:%S")

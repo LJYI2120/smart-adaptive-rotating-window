@@ -124,6 +124,7 @@ jobs:
             -Ifirmware/host_test/stubs \
             -Ifirmware/esp32/include \
             -Ifirmware/esp32/lib/sw_protocol \
+            -Ifirmware/esp32/lib/tsl2561_lux \
             firmware/esp32/lib/sw_protocol/sw_protocol.cpp \
             firmware/esp32/src/angle_feedback.cpp \
             firmware/esp32/src/sensor_hub.cpp \

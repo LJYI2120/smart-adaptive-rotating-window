@@ -48,8 +48,36 @@ def test_auto_tracking_combines_solar_and_light_gradient() -> None:
         elapsed_s=1.0,
     )
     assert decision.solar_angle_deg == 30.0
-    assert decision.light_correction_deg == pytest.approx(1.8)
-    assert decision.target_angle_deg == pytest.approx(31.8)
+    assert decision.light_correction_deg == pytest.approx(60.0 / 260.0 * 15.0)
+    assert decision.target_angle_deg == pytest.approx(30.0 + 60.0 / 260.0 * 15.0)
+
+
+def test_light_gradient_is_scale_invariant_in_lux() -> None:
+    controller = TrackingController(
+        ControlSettings(
+            light_kp=15.0,
+            light_ki=0.0,
+            light_kd=0.0,
+            deadband_deg=0.0,
+            max_slew_deg_per_s=100.0,
+        )
+    )
+    dim = controller.update(
+        OperatingMode.HARVEST,
+        telemetry(left=100, right=160),
+        None,
+        manual_target_deg=0.0,
+        elapsed_s=1.0,
+    )
+    controller.reset()
+    bright = controller.update(
+        OperatingMode.HARVEST,
+        telemetry(left=10000, right=16000),
+        None,
+        manual_target_deg=0.0,
+        elapsed_s=1.0,
+    )
+    assert dim.light_correction_deg == pytest.approx(bright.light_correction_deg)
 
 
 def test_slew_limit_is_applied() -> None:

@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "sw_protocol.h"
+#include "tsl2561_lux.h"
 
 int main() {
   using namespace smart_window;
@@ -53,5 +54,19 @@ int main() {
   }
   assert(!parser.pop(frame));
   assert(parser.errorCount() > 0u);
+
+  const std::uint32_t lux_low_gain = estimateTsl2561Lux(
+      47u, 7u, Tsl2561Integration::k101Ms, Tsl2561Gain::k1x);
+  const std::uint32_t lux_high_gain = estimateTsl2561Lux(
+      752u, 112u, Tsl2561Integration::k101Ms, Tsl2561Gain::k16x);
+  assert(lux_low_gain == 77u);
+  assert(lux_high_gain == 77u);
+  assert(estimateTsl2561Lux(
+             0u, 0u, Tsl2561Integration::k101Ms, Tsl2561Gain::k1x) == 0u);
+  assert(estimateTsl2561Lux(
+             37001u,
+             10u,
+             Tsl2561Integration::k101Ms,
+             Tsl2561Gain::k1x) == kTsl2561SaturatedLux);
   return 0;
 }

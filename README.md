@@ -71,8 +71,8 @@
 
 - Windows 桌面应用支持串口扫描、自动连接、一键启动和停止。
 - 内置乌鲁木齐坐标预设、结构尺寸录入和 2～3 kg 窗扇力矩校核。
-- PC 端计算太阳方位、归一化光强 PID 修正、模式目标和运动限速。
-- ESP32 直接读取 TCA9548A 后的四路 TSL2561，并回传实时光强。
+- PC 端计算太阳方位、归一化左右照度差 PID 修正、模式目标和运动限速。
+- ESP32 直接读取 TCA9548A 后的四路 TSL2561，并按芯片公式回传估算照度。
 - 系统固件使用 CRC16 帧、设备握手、命令确认和通信看门狗。
 - 非阻塞 STEP/DIR 脉冲、启动归零、NC 限位和物理急停保护。
 - PyInstaller 可生成脱离 Python 环境的 Windows 发布目录。
@@ -93,7 +93,7 @@
 Windows PC application
   ├─ solar position and tracking target
   ├─ mode and parameter selection
-  ├─ relative-light chart and logs
+  ├─ estimated-lux chart and logs
   └─ CRC-protected commands, 250 ms heartbeat
                     │ USB serial 115200 8N1
                     ▼
@@ -251,7 +251,7 @@ test_host: 68 checks, 0 failures
 ## 已知限制
 
 - 默认引脚、电机比例和传感器方向需要与实际接线核对。
-- TSL2561 数据为相对可见光计数，尚未完成照度计标定。
+- TSL2561 数据为官方公式估算照度，尚未用标准照度计逐路标定，不能作为太阳辐照度。
 - 当前采用限位归零加步进计数；可选 AS5600 需要完成机械零位标定。
 - CH340 驱动、24 V 电源和急停接线必须按实物验证。
 - C99 参考内核中的 UART/CAN 上传仍需实际平台接入。

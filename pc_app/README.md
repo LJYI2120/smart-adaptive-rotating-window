@@ -12,7 +12,7 @@ and operator controls. The ESP32 owns local safety and step generation.
 - Manual angle, illuminance-harvesting and radiative-cooling posture modes.
 - One-click serial discovery/connection with CH340 and CP210x preference.
 - CRC-protected serial protocol with heartbeats and acknowledgements.
-- Four-channel relative-light chart and live angle/status display.
+- Four-channel estimated-lux chart and live angle/status display.
 - Automatic fault and communication-timeout indication.
 - Standalone Windows build through PyInstaller.
 

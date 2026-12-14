@@ -104,6 +104,11 @@ versions or CRCs cause a one-byte resynchronization attempt.
 | 13 | 1 | Sensor-valid bit mask |
 | 14 | 4 | ESP32 uptime in seconds |
 
+The four illuminance fields contain estimated lux from the TSL2561 broadband
+and infrared channels. They use a fixed 1x gain and 101 ms integration.
+Saturated values are clamped to `65535`. These fields are illuminance, not
+solar irradiance in W/m².
+
 The firmware sends telemetry every `200 ms`. The PC sends a heartbeat every
 `250 ms`. Once started, the ESP32 requires a valid command or heartbeat at
 least every `1500 ms`; otherwise it disables the driver and reports

@@ -25,6 +25,7 @@ def test_main_window_constructs_offscreen() -> None:
     assert window.clear_log_button.text() == "清空日志"
     assert window.export_log_button.text() == "导出日志"
     assert window.control_tabs.count() == 3
+    assert window.plot_title.text() == "四向照度（估算 lux）"
     window.close()
 
 

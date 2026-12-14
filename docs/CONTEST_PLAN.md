@@ -68,6 +68,7 @@ Use a 24 V 3 A supply if the motor stalls at low speed or the driver resets.
 ## 5. Scope boundaries
 
 The PC application computes high-level targets. It does not replace the
-ESP32's local limit and emergency-stop logic. The current prototype uses
-relative light counts; calibrated photometric lux measurement requires a
-reference meter and per-sensor calibration.
+ESP32's local limit and emergency-stop logic. The prototype reports TSL2561
+estimated illuminance in lux for directional comparison. Laboratory-calibrated
+lux requires a reference meter and per-sensor calibration; solar irradiance in
+W/m² requires a dedicated calibrated pyranometer.

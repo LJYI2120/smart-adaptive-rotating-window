@@ -65,9 +65,13 @@ the emergency stop accessible during every test.
 
 ## 6. Data display
 
-The four curves show relative light intensity. The average is an uncalibrated
-operating indicator, not a photometric measurement. The status area shows the
-firmware status bits translated into operator-facing labels.
+The four curves show TSL2561 estimated illuminance in lux. Values are derived
+from the sensor's broadband and infrared channels with its published
+piecewise formula at fixed 1x gain and 101 ms integration. They are useful for
+directional comparison but are not laboratory-calibrated lux and are not solar
+irradiance in W/m². Very low values are valid indoors or under screen light.
+The status area shows the firmware status bits translated into operator-facing
+labels.
 
 ## 7. Structural check
 

@@ -1,6 +1,7 @@
 #include "sensor_hub.h"
 
 #include "board_config.h"
+#include "tsl2561_lux.h"
 #include <Wire.h>
 
 namespace {
@@ -11,11 +12,15 @@ constexpr uint8_t kRegisterTiming = 0x01u;
 constexpr uint8_t kRegisterData0Low = 0x0Cu;
 constexpr uint8_t kControlPowerOn = 0x03u;
 /*
- * Urumqi receives strong direct solar radiation. Use 1x gain to preserve
- * dynamic range instead of saturating the visible channel at 16x.
+ * The Urumqi installation uses 1x gain and 101 ms integration to preserve
+ * useful range under direct outdoor sunlight. Indoor screen illumination is
+ * expected to produce low, but valid, lux estimates.
  */
 constexpr uint8_t kTimingGain1x101ms = 0x01u;
 constexpr uint32_t kIntegrationReadyMs = 130u;
+constexpr smart_window::Tsl2561Integration kIntegration =
+    smart_window::Tsl2561Integration::k101Ms;
+constexpr uint16_t kUint16Maximum = 0xFFFFu;
 
 }  // namespace
 
@@ -38,9 +43,9 @@ bool SensorHub::writeRegister(uint8_t device_address,
 }
 
 bool SensorHub::readSensorData(size_t index,
-                               uint16_t &visible,
+                               uint16_t &broadband,
                                uint16_t &infrared) {
-  visible = 0u;
+  broadband = 0u;
   infrared = 0u;
   if ((index >= 4u) || !available_[index] ||
       !selectChannel(board::kLightSensorChannels[index])) {
@@ -60,7 +65,7 @@ bool SensorHub::readSensorData(size_t index,
   const uint8_t data0_high = static_cast<uint8_t>(Wire.read());
   const uint8_t data1_low = static_cast<uint8_t>(Wire.read());
   const uint8_t data1_high = static_cast<uint8_t>(Wire.read());
-  visible = static_cast<uint16_t>(
+  broadband = static_cast<uint16_t>(
       static_cast<uint16_t>(data0_low) |
       (static_cast<uint16_t>(data0_high) << 8u));
   infrared = static_cast<uint16_t>(
@@ -111,32 +116,33 @@ void SensorHub::service(uint32_t now_ms, LightReading &reading) {
     return;
   }
 
-  uint16_t visible[4] = {0u, 0u, 0u, 0u};
+  uint16_t broadband[4] = {0u, 0u, 0u, 0u};
   uint16_t infrared[4] = {0u, 0u, 0u, 0u};
-  uint16_t relative_light[4] = {0u, 0u, 0u, 0u};
+  uint16_t illuminance_lux[4] = {0u, 0u, 0u, 0u};
   for (size_t index = 0u; index < 4u; ++index) {
     if (available_[index] &&
-        readSensorData(index, visible[index], infrared[index])) {
-      /*
-       * The visible channel includes IR; subtracting the IR channel gives a
-       * stable relative daylight signal without claiming calibrated lux.
-       */
+        readSensorData(index, broadband[index], infrared[index])) {
       reading_.valid_mask = static_cast<uint8_t>(
           reading_.valid_mask | static_cast<uint8_t>(1u << index));
-      relative_light[index] =
-          visible[index] > infrared[index]
-              ? static_cast<uint16_t>(visible[index] - infrared[index])
-              : 0u;
+      const uint32_t estimated_lux = smart_window::estimateTsl2561Lux(
+          broadband[index],
+          infrared[index],
+          kIntegration,
+          smart_window::Tsl2561Gain::k1x);
+      illuminance_lux[index] = static_cast<uint16_t>(
+          estimated_lux > kUint16Maximum
+              ? kUint16Maximum
+              : estimated_lux);
     } else {
       available_[index] = false;
       reading_.valid_mask = static_cast<uint8_t>(
           reading_.valid_mask & static_cast<uint8_t>(~(1u << index)));
     }
   }
-  reading_.left = relative_light[0];
-  reading_.right = relative_light[1];
-  reading_.up = relative_light[2];
-  reading_.down = relative_light[3];
+  reading_.left = illuminance_lux[0];
+  reading_.right = illuminance_lux[1];
+  reading_.up = illuminance_lux[2];
+  reading_.down = illuminance_lux[3];
   measurement_active_ = false;
   reading = reading_;
 }

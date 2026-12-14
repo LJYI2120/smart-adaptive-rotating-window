@@ -97,6 +97,7 @@ class Telemetry:
 
     @property
     def average_light(self) -> float:
+        """Average of the four estimated TSL2561 illuminance values in lux."""
         return (
             self.light_left
             + self.light_right

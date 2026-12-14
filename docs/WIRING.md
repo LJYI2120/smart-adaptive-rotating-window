@@ -48,9 +48,10 @@ channels of a TCA9548A:
 | 2 | Up |
 | 3 | Down |
 
-The firmware uses TSL2561 channel 0 minus channel 1 as a relative daylight
-signal. These values are linearized sensor counts, not laboratory-calibrated
-lux values. The PC chart labels them as relative light intensity.
+The firmware combines the TSL2561 broadband and infrared channels using the
+sensor's published piecewise lux formula. It uses a fixed 1x gain and 101 ms
+integration for outdoor sunlight range. The PC chart labels the result as
+estimated illuminance in lux; it is not calibrated solar irradiance.
 
 ## 4. Normally closed limits
 

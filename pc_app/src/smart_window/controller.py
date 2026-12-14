@@ -67,9 +67,10 @@ class TrackingController:
             min(self.settings.maximum_angle_deg, value),
         )
 
-    def _light_pid(self, right_minus_left: int, elapsed_s: float) -> float:
-        """Normalized left/right light imbalance to a bounded angle offset."""
-        error = right_minus_left / 500.0
+    def _light_pid(self, right: int, left: int, elapsed_s: float) -> float:
+        """Left/right relative illuminance imbalance to a bounded angle offset."""
+        difference = right - left
+        error = difference / max(1, right + left)
         dt = max(0.05, elapsed_s)
         self._light_integral += error * dt
         self._light_integral = max(
@@ -103,7 +104,8 @@ class TrackingController:
 
         solar_angle = 0.0
         correction = self._light_pid(
-            telemetry.light_right - telemetry.light_left,
+            telemetry.light_right,
+            telemetry.light_left,
             elapsed_s,
         )
 
