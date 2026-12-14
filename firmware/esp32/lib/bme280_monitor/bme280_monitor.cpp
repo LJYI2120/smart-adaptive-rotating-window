@@ -145,62 +145,61 @@ bool Bme280Monitor::compensate(uint32_t adc_temperature,
                                float &pressure_hpa) {
   int32_t var1 = 0;
   int32_t var2 = 0;
-  const int64_t temperature_delta =
-      static_cast<int64_t>(adc_temperature >> 4u) - dig_t1_;
+  const int32_t adc_t = static_cast<int32_t>(adc_temperature);
   var1 = static_cast<int32_t>(
-      ((static_cast<int64_t>(adc_temperature >> 3u) -
-        (static_cast<int64_t>(dig_t1_) << 1u)) *
-       dig_t2_) >>
-      11u);
-  var2 = static_cast<int32_t>(
-      (((temperature_delta * temperature_delta) >> 12u) * dig_t3_) >> 14u);
+      (adc_t / 8 - static_cast<int32_t>(dig_t1_) * 2) * dig_t2_);
+  var1 /= 2048;
+  var2 = adc_t / 16 - static_cast<int32_t>(dig_t1_);
+  var2 = (var2 * var2) / 4096 * dig_t3_ / 16384;
   t_fine_ = var1 + var2;
   const int32_t temperature_hundredths =
-      static_cast<int32_t>(((static_cast<int64_t>(t_fine_) * 5) + 128) >> 8u);
+      (t_fine_ * 5 + 128) / 256;
 
-  int64_t pressure_var1 =
-      static_cast<int64_t>(t_fine_) / 2 - 64000;
+  int64_t pressure_var1 = static_cast<int64_t>(t_fine_) - 128000;
   int64_t pressure_var2 =
-      pressure_var1 * pressure_var1 * dig_p6_ / 32768;
-  pressure_var2 += pressure_var1 * dig_p5_ * 2;
-  pressure_var2 = pressure_var2 / 4 + static_cast<int64_t>(dig_p4_) * 65536;
+      pressure_var1 * pressure_var1 * dig_p6_;
+  pressure_var2 += pressure_var1 * dig_p5_ * 131072;
+  pressure_var2 += static_cast<int64_t>(dig_p4_) * 34359738368;
   pressure_var1 =
-      (static_cast<int64_t>(dig_p3_) * pressure_var1 * pressure_var1 / 524288 +
-       dig_p2_ * pressure_var1) /
-      524288;
+      pressure_var1 * pressure_var1 * dig_p3_ / 256 +
+      pressure_var1 * dig_p2_ * 4096;
+  const int64_t pressure_constant = 140737488355328;
   pressure_var1 =
-      (1 + pressure_var1 / 32768) * static_cast<int64_t>(dig_p1_);
+      (pressure_constant + pressure_var1) * dig_p1_ / 8589934592;
   int64_t pressure = 0;
   if (pressure_var1 != 0) {
-    pressure = 1048576 - adc_pressure;
-    pressure = (pressure - pressure_var2) * 6250 / pressure_var1;
+    pressure = 1048576 - static_cast<int64_t>(adc_pressure);
+    pressure =
+        ((pressure * 2147483648) - pressure_var2) * 3125 / pressure_var1;
     pressure_var1 =
-        static_cast<int64_t>(dig_p9_) * pressure * pressure / 2147483648;
+        static_cast<int64_t>(dig_p9_) * (pressure / 8192) *
+        (pressure / 8192) / 33554432;
     pressure_var2 =
-        pressure * static_cast<int64_t>(dig_p8_) / 32768;
-    pressure = (pressure + pressure_var1 + pressure_var2) / 256;
+        static_cast<int64_t>(dig_p8_) * pressure / 524288;
+    pressure = (pressure + pressure_var1 + pressure_var2) / 256 +
+               static_cast<int64_t>(dig_p7_) * 16;
+    pressure /= 256;
   }
 
-  const int64_t humidity_base = static_cast<int64_t>(t_fine_) - 76800;
-  const int64_t humidity_a = ((((static_cast<int64_t>(adc_humidity) << 14u) -
-                                (static_cast<int64_t>(dig_h4_) << 20u) -
-                                static_cast<int64_t>(dig_h5_) * humidity_base) +
-                               16384) >>
-                              15u);
-  const int64_t humidity_b =
-      ((((((humidity_base * dig_h6_) >> 10u) *
-           (((humidity_base * dig_h3_) >> 11u) + 32768)) >>
-          10u) +
-         2097152) *
-           dig_h2_ +
-       8192) >>
-      14u;
-  int64_t humidity = humidity_a * humidity_b;
-  humidity =
-      humidity -
-      ((((humidity >> 15u) * (humidity >> 15u)) >> 7u) * dig_h1_ >> 4u);
-  humidity = humidity < 0 ? 0 : humidity;
-  humidity = humidity > 102400 ? 102400 : humidity;
+  int64_t humidity_var1 = static_cast<int64_t>(t_fine_) - 76800;
+  int64_t humidity_var2 = static_cast<int64_t>(adc_humidity) * 16384;
+  int64_t humidity_var3 = static_cast<int64_t>(dig_h4_) * 1048576;
+  int64_t humidity_var4 = static_cast<int64_t>(dig_h5_) * humidity_var1;
+  int64_t humidity_var5 =
+      ((humidity_var2 - humidity_var3 - humidity_var4) + 16384) / 32768;
+  humidity_var2 = humidity_var1 * dig_h6_ / 1024;
+  humidity_var3 = humidity_var1 * dig_h3_ / 2048;
+  humidity_var4 =
+      (humidity_var2 * (humidity_var3 + 32768)) / 1024 + 2097152;
+  humidity_var2 = (humidity_var4 * dig_h2_ + 8192) / 16384;
+  humidity_var3 = humidity_var5 * humidity_var2;
+  humidity_var4 =
+      ((humidity_var3 / 32768) * (humidity_var3 / 32768)) / 128;
+  humidity_var5 =
+      humidity_var3 - humidity_var4 * dig_h1_ / 16;
+  humidity_var5 = humidity_var5 < 0 ? 0 : humidity_var5;
+  humidity_var5 = humidity_var5 > 419430400 ? 419430400 : humidity_var5;
+  const uint32_t humidity = static_cast<uint32_t>(humidity_var5 / 4096);
 
   temperature_c = static_cast<float>(temperature_hundredths) / 100.0f;
   pressure_hpa = static_cast<float>(pressure) / 100.0f;
