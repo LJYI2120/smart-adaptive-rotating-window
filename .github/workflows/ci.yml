@@ -141,6 +141,9 @@ jobs:
       - name: Compile firmware
         run: pio run -d firmware/esp32 -e esp32dev
 
+      - name: Compile readable serial monitor firmware
+        run: pio run -d firmware/esp32 -e esp32dev_monitor
+
   windows-package:
     name: Windows packaged application
     runs-on: windows-2022
