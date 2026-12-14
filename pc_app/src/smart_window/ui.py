@@ -134,6 +134,20 @@ class StyledCheckBox(QCheckBox):
         )
 
 
+class WheelSafeComboBox(QComboBox):
+    """Ignore wheel changes so scrolling the page cannot alter selections."""
+
+    def wheelEvent(self, event) -> None:
+        event.ignore()
+
+
+class WheelSafeDoubleSpinBox(QDoubleSpinBox):
+    """Ignore wheel changes so scrolling past a field cannot edit its value."""
+
+    def wheelEvent(self, event) -> None:
+        event.ignore()
+
+
 class FocusGlowFilter(QObject):
     """Add a restrained focus halo to editable controls."""
 
@@ -560,7 +574,7 @@ class MainWindow(QMainWindow):
         label = QLabel("设备连接")
         label.setObjectName("connectionBarTitle")
         layout.addWidget(label)
-        self.port_combo = QComboBox()
+        self.port_combo = WheelSafeComboBox()
         self.port_combo.setMinimumWidth(280)
         self.port_combo.setMinimumHeight(32)
         layout.addWidget(self.port_combo)
@@ -623,7 +637,7 @@ class MainWindow(QMainWindow):
         mode_layout = QVBoxLayout(mode_group)
         mode_layout.setContentsMargins(14, 18, 14, 14)
         mode_layout.setSpacing(10)
-        self.mode_combo = QComboBox()
+        self.mode_combo = WheelSafeComboBox()
         for label, mode in MODE_LABELS:
             self.mode_combo.addItem(label, int(mode))
         mode_layout.addWidget(self.mode_combo)
@@ -864,7 +878,7 @@ class MainWindow(QMainWindow):
         maximum: float,
         decimals: int,
     ) -> QDoubleSpinBox:
-        spin = QDoubleSpinBox()
+        spin = WheelSafeDoubleSpinBox()
         spin.setRange(minimum, maximum)
         spin.setDecimals(decimals)
         spin.setSingleStep(0.1 if decimals <= 2 else 0.0001)
