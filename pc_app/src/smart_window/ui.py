@@ -145,24 +145,190 @@ class FocusGlowFilter(QObject):
         return False
 
 
+class DashboardBackground(QWidget):
+    """Light dashboard canvas with the faint engineering grid seen in reference UIs."""
+
+    def paintEvent(self, event) -> None:
+        del event
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#F5F7FA"))
+        painter.setPen(QPen(QColor(92, 126, 165, 20), 1.0))
+        grid_size = 32
+        for x_pos in range(0, self.width() + grid_size, grid_size):
+            painter.drawLine(x_pos, 0, x_pos, self.height())
+        for y_pos in range(0, self.height() + grid_size, grid_size):
+            painter.drawLine(0, y_pos, self.width(), y_pos)
+
+
+class BrandMark(QWidget):
+    """Compact window-and-sun mark for the application header."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setFixedSize(42, 42)
+
+    def paintEvent(self, event) -> None:
+        del event
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor("#B8D5FF"), 1.0))
+        painter.setBrush(QColor("#EAF3FF"))
+        painter.drawRoundedRect(QRectF(1, 1, 40, 40), 8, 8)
+        painter.setPen(QPen(QColor("#1677FF"), 2.0))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(QRectF(10, 9, 22, 24), 2, 2)
+        painter.drawLine(10, 17, 32, 17)
+        painter.drawLine(21, 17, 21, 33)
+        painter.setPen(QPen(QColor("#FF9A2E"), 2.0))
+        painter.drawEllipse(QRectF(27, 4, 6, 6))
+        for start, end in (
+            (QPointF(30, 1), QPointF(30, -1)),
+            (QPointF(36, 7), QPointF(38, 7)),
+            (QPointF(35, 2), QPointF(37, 0)),
+        ):
+            painter.drawLine(start, end)
+
+
+class LineIcon(QWidget):
+    """Small code-drawn icon matching the reference dashboard's line style."""
+
+    def __init__(self, kind: str, color: str = "#1677FF", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._kind = kind
+        self._color = QColor(color)
+        self.setFixedSize(20, 20)
+
+    def paintEvent(self, event) -> None:
+        del event
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(self._color, 1.8)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        if self._kind == "angle":
+            painter.drawEllipse(QRectF(3, 3, 14, 14))
+            painter.drawLine(QPointF(10, 10), QPointF(15, 6))
+            painter.drawEllipse(QRectF(8.5, 8.5, 3, 3))
+        elif self._kind == "target":
+            painter.drawEllipse(QRectF(4, 4, 12, 12))
+            painter.drawEllipse(QRectF(8, 8, 4, 4))
+            painter.drawLine(2, 10, 6, 10)
+            painter.drawLine(14, 10, 18, 10)
+            painter.drawLine(10, 2, 10, 6)
+            painter.drawLine(10, 14, 10, 18)
+        elif self._kind == "sun":
+            painter.drawEllipse(QRectF(6, 6, 8, 8))
+            for start, end in (
+                (QPointF(10, 1), QPointF(10, 4)),
+                (QPointF(10, 16), QPointF(10, 19)),
+                (QPointF(1, 10), QPointF(4, 10)),
+                (QPointF(16, 10), QPointF(19, 10)),
+                (QPointF(3.5, 3.5), QPointF(5.5, 5.5)),
+                (QPointF(14.5, 14.5), QPointF(16.5, 16.5)),
+                (QPointF(14.5, 5.5), QPointF(16.5, 3.5)),
+                (QPointF(3.5, 16.5), QPointF(5.5, 14.5)),
+            ):
+                painter.drawLine(start, end)
+        elif self._kind == "chart":
+            points = [
+                QPointF(2, 15),
+                QPointF(6, 11),
+                QPointF(10, 13),
+                QPointF(14, 7),
+                QPointF(18, 4),
+            ]
+            for first, second in zip(points, points[1:], strict=False):
+                painter.drawLine(first, second)
+            painter.drawEllipse(QRectF(16.5, 2.5, 3, 3))
+        else:
+            painter.setBrush(self._color)
+            painter.drawEllipse(QRectF(5, 5, 10, 10))
+
+
+class IconTile(QWidget):
+    def __init__(self, kind: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._icon = LineIcon(kind, "#1677FF", self)
+        self._icon.move(4, 4)
+        self.setFixedSize(28, 28)
+
+    def paintEvent(self, event) -> None:
+        del event
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor("#B8D5FF"), 1.0))
+        painter.setBrush(QColor("#EAF3FF"))
+        painter.drawRoundedRect(QRectF(0.5, 0.5, 27, 27), 6, 6)
+
+
+class SeriesLegend(QWidget):
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setFixedSize(246, 28)
+
+    def paintEvent(self, event) -> None:
+        del event
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setFont(QFont("Microsoft YaHei", 9))
+        x_pos = 0.0
+        for label in ("左", "右", "上", "下"):
+            painter.setPen(QPen(QColor(CHART_COLORS[label]), 2.0))
+            painter.drawLine(QPointF(x_pos, 14), QPointF(x_pos + 18, 14))
+            painter.setPen(QColor("#667487"))
+            painter.drawText(
+                QRectF(x_pos + 24, 0, 30, 28),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                label,
+            )
+            x_pos += 60
+
+
 class MetricCard(QFrame):
-    def __init__(self, title: str, value: str = "--") -> None:
+    def __init__(
+        self,
+        title: str,
+        value: str = "--",
+        *,
+        icon: str = "",
+        accent: str = "#1677FF",
+    ) -> None:
         super().__init__()
         self.setObjectName("metricCard")
         self.setProperty("state", "neutral")
         self.setMinimumHeight(104)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 12, 16, 12)
-        layout.setSpacing(8)
+        outer_layout = QVBoxLayout(self)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setSpacing(0)
+        accent_line = QFrame()
+        accent_line.setObjectName("metricAccent")
+        accent_line.setFixedHeight(3)
+        accent_line.setStyleSheet(f"background: {accent}; border: none;")
+        outer_layout.addWidget(accent_line)
+        content = QWidget()
+        content.setObjectName("metricContent")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(16, 11, 16, 11)
+        layout.setSpacing(7)
+        title_row = QHBoxLayout()
+        title_row.setSpacing(8)
         self.title_label = QLabel(title)
         self.title_label.setObjectName("metricTitle")
+        self.icon_label = LineIcon(icon, accent)
+        self.icon_label.setObjectName("metricIcon")
+        title_row.addWidget(self.title_label)
+        title_row.addStretch(1)
+        title_row.addWidget(self.icon_label)
         self.value_label = QLabel(value)
         self.value_label.setObjectName("metricValue")
         self.value_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        layout.addWidget(self.title_label)
+        layout.addLayout(title_row)
         layout.addWidget(self.value_label)
         layout.addStretch(1)
+        outer_layout.addWidget(content, 1)
 
     def set_value(self, value: str, state: str | None = None) -> None:
         self.value_label.setText(value)
@@ -177,6 +343,7 @@ class SquareFramePreview(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self.setObjectName("framePreview")
         self._opening_mm = 90.5
         self._inner_frame_mm = 247.0
         self._outer_frame_mm = 320.0
@@ -303,7 +470,7 @@ class MainWindow(QMainWindow):
         widget.setGraphicsEffect(effect)
 
     def _build_ui(self) -> None:
-        central = QWidget()
+        central = DashboardBackground()
         central.setObjectName("centralRoot")
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
@@ -312,6 +479,7 @@ class MainWindow(QMainWindow):
 
         header = QHBoxLayout()
         header.setSpacing(16)
+        header.addWidget(BrandMark(), 0, Qt.AlignmentFlag.AlignVCenter)
         title_column = QVBoxLayout()
         title_column.setSpacing(4)
         title_row = QHBoxLayout()
@@ -337,7 +505,7 @@ class MainWindow(QMainWindow):
 
         status_column = QVBoxLayout()
         status_column.setSpacing(4)
-        self.connection_badge = QLabel("未连接")
+        self.connection_badge = QLabel("●  未连接")
         self.connection_badge.setObjectName("connectionBadge")
         self.connection_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.connection_badge.setMinimumWidth(88)
@@ -417,10 +585,10 @@ class MainWindow(QMainWindow):
         layout = QGridLayout()
         layout.setHorizontalSpacing(16)
         layout.setContentsMargins(0, 0, 0, 0)
-        self.angle_card = MetricCard("当前角度", "-- °")
-        self.target_card = MetricCard("目标角度", "-- °")
-        self.solar_card = MetricCard("太阳方位 / 高度", "--")
-        self.status_card = MetricCard("运行状态", "待连接")
+        self.angle_card = MetricCard("当前角度", "-- °", icon="angle", accent="#1677FF")
+        self.target_card = MetricCard("目标角度", "-- °", icon="target", accent="#00B7D6")
+        self.solar_card = MetricCard("太阳方位 / 高度", "--", icon="sun", accent="#FF7D00")
+        self.status_card = MetricCard("运行状态", "待连接", icon="status", accent="#00B42A")
         for index, card in enumerate(
             (
                 self.angle_card,
@@ -435,11 +603,13 @@ class MainWindow(QMainWindow):
         return layout
 
     def _build_control_panel(self) -> QWidget:
-        panel = QWidget()
-        panel.setObjectName("controlPanel")
+        panel = QFrame()
+        panel.setObjectName("controlDeck")
         panel.setMinimumWidth(380)
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(14, 10, 14, 14)
+        layout.setSpacing(8)
+        self._apply_shadow(panel, blur=16.0, offset_y=4.0, alpha=24)
         tabs = QTabWidget()
         tabs.setObjectName("controlTabs")
         tabs.setDocumentMode(True)
@@ -447,7 +617,7 @@ class MainWindow(QMainWindow):
 
         run_tab = QWidget()
         run_layout = QVBoxLayout(run_tab)
-        run_layout.setContentsMargins(0, 12, 0, 0)
+        run_layout.setContentsMargins(0, 10, 0, 0)
         run_layout.setSpacing(14)
         mode_group = QGroupBox("运行控制")
         mode_layout = QVBoxLayout(mode_group)
@@ -508,7 +678,7 @@ class MainWindow(QMainWindow):
 
         parameter_tab = QWidget()
         parameter_layout = QVBoxLayout(parameter_tab)
-        parameter_layout.setContentsMargins(0, 12, 0, 0)
+        parameter_layout.setContentsMargins(0, 10, 0, 0)
         parameter_layout.addWidget(target_group)
         parameter_layout.addStretch(1)
 
@@ -521,7 +691,7 @@ class MainWindow(QMainWindow):
 
         structure_content = QWidget()
         structure_layout = QVBoxLayout(structure_content)
-        structure_layout.setContentsMargins(0, 12, 8, 8)
+        structure_layout.setContentsMargins(0, 10, 8, 8)
         structure_layout.setSpacing(14)
         structure_scroll = QScrollArea()
         structure_scroll.setObjectName("structureScroll")
@@ -603,11 +773,23 @@ class MainWindow(QMainWindow):
         layout.setSpacing(10)
 
         title_row = QHBoxLayout()
+        title_row.setSpacing(10)
+        chart_icon = IconTile("chart")
+        chart_icon.setObjectName("chartIcon")
+        title_row.addWidget(chart_icon)
+        title_stack = QVBoxLayout()
+        title_stack.setSpacing(0)
+        kicker = QLabel("REAL-TIME LIGHT MONITORING")
+        kicker.setObjectName("chartKicker")
         title = QLabel("四向相对光强")
         title.setObjectName("sectionTitle")
+        title_stack.addWidget(kicker)
+        title_stack.addWidget(title)
+        title_row.addLayout(title_stack)
+        title_row.addSpacing(22)
+        title_row.addWidget(SeriesLegend(), 0, Qt.AlignmentFlag.AlignVCenter)
         self.average_label = QLabel("平均光强 --")
         self.average_label.setObjectName("averageValue")
-        title_row.addWidget(title)
         title_row.addStretch(1)
         title_row.addWidget(self.average_label)
         layout.addLayout(title_row)
@@ -636,21 +818,12 @@ class MainWindow(QMainWindow):
                 tickLength=-5,
                 tickTextOffset=6,
             )
-        legend = self.plot_widget.addLegend(
-            offset=(10, 8),
-            brush=pg.mkBrush(255, 255, 255, 228),
-            pen=pg.mkPen("#E5E9F0", width=1),
-            labelTextSize="9pt",
-            labelTextColor="#4D5A6B",
-        )
-        legend.setColumnCount(2)
-        self.curves = {
-            key: self.plot_widget.plot(
+        self.curves = {}
+        for key in ("左", "右", "上", "下"):
+            self.curves[key] = self.plot_widget.plot(
                 pen=pg.mkPen(CHART_COLORS[key], width=2),
                 name=key,
             )
-            for key in ("左", "右", "上", "下")
-        }
         layout.addWidget(self.plot_widget, 1)
         self._apply_shadow(panel, blur=16.0, offset_y=4.0, alpha=24)
         return panel
@@ -850,7 +1023,7 @@ class MainWindow(QMainWindow):
         self._log("串口已断开。")
 
     def _set_connection_status(self, text: str, connected: bool) -> None:
-        self.connection_badge.setText(text)
+        self.connection_badge.setText(f"●  {text}")
         self.connection_badge.setProperty("connected", connected)
         self.connection_badge.style().unpolish(self.connection_badge)
         self.connection_badge.style().polish(self.connection_badge)
@@ -1211,10 +1384,19 @@ class MainWindow(QMainWindow):
         error_words = ("ERROR", "失败", "故障", "异常")
         warning_words = ("WARN", "告警", "警告", "等待握手", "未找到", "未连接")
         if any(word in upper for word in error_words):
+            level = "ERROR"
+            level_color = QColor("#F5222D")
+            level_background = QColor("#FFF0F0")
             body_color = QColor("#F5222D")
         elif any(word in upper for word in warning_words):
+            level = "WARN"
+            level_color = QColor("#FF7D00")
+            level_background = QColor("#FFF4E8")
             body_color = QColor("#FF7D00")
         else:
+            level = "INFO"
+            level_color = QColor("#1677FF")
+            level_background = QColor("#EAF3FF")
             body_color = QColor("#1D2433")
 
         cursor = self.log_view.textCursor()
@@ -1225,6 +1407,11 @@ class MainWindow(QMainWindow):
         timestamp_format.setForeground(QColor("#6B7785"))
         timestamp_format.setFont(QFont("Consolas", 9))
         cursor.insertText(f"{stamp}  ", timestamp_format)
+        level_format = QTextCharFormat()
+        level_format.setForeground(level_color)
+        level_format.setBackground(level_background)
+        level_format.setFont(QFont("Consolas", 8, QFont.Weight.DemiBold))
+        cursor.insertText(f" {level:<5} ", level_format)
         body_format = QTextCharFormat()
         body_format.setForeground(body_color)
         body_format.setFont(QFont("Microsoft YaHei", 9))
@@ -1285,14 +1472,14 @@ def apply_theme(app: QApplication) -> None:
         QLabel {
             background: transparent;
         }
-        QFrame#connectionBar, QFrame#plotCard, QFrame#logCard {
+        QFrame#connectionBar, QFrame#plotCard, QFrame#logCard, QFrame#controlDeck {
             background: #FFFFFF;
             border: 1px solid #E5E9F0;
             border-radius: 6px;
         }
         QGroupBox {
-            background: #FFFFFF;
-            border: 1px solid #E5E9F0;
+            background: #F8FAFD;
+            border: 1px solid #E5ECF4;
             border-radius: 6px;
             margin-top: 17px;
             padding-top: 10px;
@@ -1303,7 +1490,7 @@ def apply_theme(app: QApplication) -> None:
             left: 11px;
             padding: 0 5px;
             color: #6B7785;
-            background: #FFFFFF;
+            background: #F8FAFD;
             font-size: 9pt;
             font-weight: 500;
         }
@@ -1495,6 +1682,25 @@ def apply_theme(app: QApplication) -> None:
             font-family: "Segoe UI", "Microsoft YaHei";
             font-weight: 600;
         }
+        QLabel#chartKicker {
+            color: #1677FF;
+            font-family: "Segoe UI", "Microsoft YaHei";
+            font-size: 7.5pt;
+            font-weight: 700;
+        }
+        QLabel#chartIcon {
+            min-width: 28px;
+            max-width: 28px;
+            min-height: 28px;
+            max-height: 28px;
+            background: #EAF3FF;
+            border: 1px solid #C6DDFF;
+            border-radius: 6px;
+            color: #1677FF;
+            font-family: "Segoe UI Symbol";
+            font-size: 16pt;
+            font-weight: 700;
+        }
         QLabel#connectionBadge {
             background: #EEF1F5;
             color: #6B7785;
@@ -1512,6 +1718,14 @@ def apply_theme(app: QApplication) -> None:
             background: #FFFFFF;
             border: 1px solid #E5E9F0;
             border-radius: 6px;
+        }
+        QFrame#metricCard QWidget#metricContent {
+            background: transparent;
+        }
+        QLabel#metricIcon {
+            color: #8A96A6;
+            font-family: "Segoe UI Symbol";
+            font-size: 11pt;
         }
         QLabel#metricValue {
             color: #1D2433;
@@ -1564,6 +1778,11 @@ def apply_theme(app: QApplication) -> None:
         }
         QScrollArea > QWidget > QWidget {
             background: transparent;
+        }
+        QWidget#framePreview {
+            background: #F8FAFC;
+            border: 1px solid #E5ECF4;
+            border-radius: 6px;
         }
         QScrollBar:vertical {
             width: 8px;
