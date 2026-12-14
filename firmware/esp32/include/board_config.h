@@ -17,7 +17,11 @@ constexpr uint8_t kPinI2cScl = 22;
 
 constexpr uint8_t kTca9548Address = 0x70;
 constexpr uint8_t kAs5600Address = 0x36;
+#if defined(SMART_WINDOW_SERIAL_MONITOR) && SMART_WINDOW_SERIAL_MONITOR
+constexpr bool kEnableAs5600 = true;
+#else
 constexpr bool kEnableAs5600 = false;
+#endif
 constexpr uint8_t kLightSensorChannels[4] = {0u, 1u, 2u, 3u};
 constexpr uint8_t kTsl2561Address = 0x39;
 

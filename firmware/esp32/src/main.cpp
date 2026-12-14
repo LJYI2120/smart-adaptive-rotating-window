@@ -27,6 +27,7 @@ uint32_t last_telemetry_ms = 0u;
 uint8_t reported_fault = 0u;
 uint32_t last_angle_feedback_ms = 0u;
 uint32_t last_angle_change_ms = 0u;
+uint32_t last_monitor_print_ms = 0u;
 uint16_t last_raw_angle = 0u;
 bool raw_angle_valid = false;
 
@@ -211,6 +212,30 @@ void serviceAngleFeedback(uint32_t now_ms) {
   }
 }
 
+#if defined(SMART_WINDOW_SERIAL_MONITOR) && SMART_WINDOW_SERIAL_MONITOR
+void printHumanTelemetry(uint32_t now_ms) {
+  Serial.printf(
+      "[%lu ms] 固件=%u.%u.%u | TSL2561估算照度(lux): "
+      "左=%u 右=%u 上=%u 下=%u | mask=0x%02X | ",
+      static_cast<unsigned long>(now_ms),
+      board::kFirmwareMajor,
+      board::kFirmwareMinor,
+      board::kFirmwarePatch,
+      light_reading.left,
+      light_reading.right,
+      light_reading.up,
+      light_reading.down,
+      light_reading.valid_mask);
+  if (raw_angle_valid) {
+    const float angle_deg =
+        static_cast<float>(last_raw_angle) * 360.0f / 4096.0f;
+    Serial.printf("AS5600=%.1f° raw=%u\n", angle_deg, last_raw_angle);
+  } else {
+    Serial.println("AS5600=未连接");
+  }
+}
+#endif
+
 }  // namespace
 
 void setup() {
@@ -224,11 +249,29 @@ void setup() {
   last_telemetry_ms = now_ms;
   last_angle_feedback_ms = now_ms;
   last_angle_change_ms = now_ms;
+  last_monitor_print_ms = now_ms;
+#if defined(SMART_WINDOW_SERIAL_MONITOR) && SMART_WINDOW_SERIAL_MONITOR
+  Serial.println("智能旋转窗串口监视器模式 V0.3.0，波特率 115200");
+  Serial.println("仅输出传感器数据，不响应控制命令、不驱动电机。");
+#endif
 }
 
 void loop() {
   const uint32_t now_ms = millis();
 
+#if defined(SMART_WINDOW_SERIAL_MONITOR) && SMART_WINDOW_SERIAL_MONITOR
+  sensors.service(now_ms, light_reading);
+  serviceAngleFeedback(now_ms);
+  if (!sensors.startMeasurement(now_ms) &&
+      ((now_ms - last_sensor_start_ms) >= 500u)) {
+    last_sensor_start_ms = now_ms;
+    sensors.startMeasurement(now_ms);
+  }
+  if ((now_ms - last_monitor_print_ms) >= 1000u) {
+    printHumanTelemetry(now_ms);
+    last_monitor_print_ms = now_ms;
+  }
+#else
   while (Serial.available() > 0) {
     parser.push(static_cast<uint8_t>(Serial.read()));
   }
@@ -254,4 +297,5 @@ void loop() {
     sendTelemetry(now_ms);
     last_telemetry_ms = now_ms;
   }
+#endif
 }

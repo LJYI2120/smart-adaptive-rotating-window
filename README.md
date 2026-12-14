@@ -186,7 +186,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\pc_app\build_windows.ps1
 生成目录：`pc_app/dist/SmartWindowController/`。
 
 ```text
-PC application tests: 18 passed
+PC application tests: 23 passed
 ```
 
 ### ESP32 固件
@@ -196,6 +196,23 @@ PC application tests: 18 passed
 ```bash
 pio run -d firmware/esp32
 pio test -d firmware/esp32 -e native_protocol
+```
+
+#### 串口监视器模式
+
+正式 `esp32dev` 固件通过二进制协议与 PC 通信，不能直接用 Arduino IDE
+串口监视器阅读。需要查看可读传感器数据时，烧录独立监视器环境：
+
+```powershell
+pio run -d firmware/esp32 -e esp32dev_monitor -t upload --upload-port COM3
+```
+
+随后打开 Arduino IDE 串口监视器并设置 `115200 8N1`。该模式每秒输出四路
+TSL2561 估算照度、有效位和 AS5600 角度，不响应 PC 命令，也不会驱动电机。
+查看完毕后关闭串口监视器并恢复正式控制固件：
+
+```powershell
+pio run -d firmware/esp32 -e esp32dev -t upload --upload-port COM3
 ```
 
 ### C99 控制内核
