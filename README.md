@@ -281,6 +281,7 @@ test_host: 68 checks, 0 failures
 - [`soft_register_order.md`](soft_register_order.md)：软著源代码前后 30 页裁切建议。
 - [`protocol/PROTOCOL.md`](protocol/PROTOCOL.md)：PC 与 ESP32 串口协议。
 - [`docs/WIRING.md`](docs/WIRING.md)：接线、电源与安全输入。
+- [`docs/ASSEMBLY_WIRING_830.md`](docs/ASSEMBLY_WIRING_830.md)：830 孔面包板小白版接线与安全核对。
 - [`docs/OPERATIONS.md`](docs/OPERATIONS.md)：PC 软件操作和故障处理。
 - [`docs/CONTEST_PLAN.md`](docs/CONTEST_PLAN.md)：竞赛选型、预算和测试计划。
 - [`docs/PURCHASE_LIST_URUMQI.md`](docs/PURCHASE_LIST_URUMQI.md)：按 320 mm、2～3 kg 和乌鲁木齐气候整理的采购清单。
